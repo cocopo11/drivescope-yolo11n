@@ -87,7 +87,6 @@
     },
     "video": {
       "path": "samples/driving_01.mp4",
-      "abs_path": "/mnt/d/Programming/cctv_project/samples/driving_01.mp4",
       "width": 1164,
       "height": 874,
       "fps": 20.0004,
