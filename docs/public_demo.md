@@ -1,6 +1,6 @@
-# 공개 정적 데모 사용법
+# 주행영상 비교 실험 기록
 
-같은 30초 주행 영상에서 기본 모델과 주행 특화 v2·v3의 탐지 결과를 비교합니다. 서버나 GPU 없이 브라우저에서 사용할 수 있습니다. [GitHub Pages 데모 열기](https://cocopo11.github.io/cctv-intrusion-detection/)
+이 문서는 초기 객체 탐지·추적 실험을 로컬에서 재현하기 위한 기록입니다. GitHub Pages에는 카메라 기반 자율주행 리플레이만 게시합니다.
 
 1. 대표 프레임을 선택하고 원본 이미지의 탐지 박스와 검수 이미지를 대조합니다. 영상과 원본 JPEG는 세 모델이 공유합니다.
 2. 모델을 전환하면 선택한 프레임 번호와 영상 재생 시점이 유지됩니다. 탐지 목록, 추적 ID, 박스 이미지와 Inkling 설명은 선택한 모델의 결과입니다.
@@ -31,4 +31,4 @@ python3 -m http.server 8000 --directory demo
 
 입력은 MIT 라이선스의 `samples/driving_01.mp4` 한 개입니다. 영상 SHA-256, 프레임 60·180·300·420·540의 원본 JPEG, 모델별 검수 JPEG와 JSON을 검증합니다. 임시 디렉터리에서 공개 데이터를 구성한 뒤 기존 결과를 `runs/web/demo_export_backups/`에 보관하고 교체합니다. BDD100K 영상·이미지, 가중치, 사용자 메모는 배포 대상에서 제외합니다. [샘플 출처와 라이선스](driving_sample.md)
 
-`demo/data/manifest.json`에서 세 결과의 상대 경로를 확인할 수 있습니다. 모델별 JSON은 `data/runs/<run_id>/`, 검수 이미지는 `media/keyframes/<run_id>/review/`에 있습니다. Pages 워크플로는 세 결과와 미디어를 확인하고 `demo/`만 배포합니다. 저장소 하위 경로에서도 모든 데이터와 미디어를 상대 경로로 읽습니다.
+`demo/data/manifest.json`에서 세 결과의 상대 경로를 확인할 수 있습니다. 모델별 JSON은 `data/runs/<run_id>/`, 검수 이미지는 `media/keyframes/<run_id>/review/`에 있습니다. 이 자료는 로컬에서만 사용하며 Pages 배포 목록에 포함하지 않습니다.

@@ -24,8 +24,6 @@ header,footer{background:#0c1929;color:#fff}
 nav{gap:32px;color:#d9e3ef;font-size:14px;font-weight:600;align-self:stretch}
 nav a{display:flex;align-items:center;border-bottom:3px solid transparent;padding-top:3px}
 nav a:first-child{color:var(--mint);border-color:var(--mint)}
-.demo{margin-left:auto;color:#adf5e4;font-weight:650;font-size:14px}
-.demo span{padding-left:5px}
 .hero{gap:18px;padding:18px 0}
 .eyebrow{color:var(--green);font-size:14px;font-weight:700}
 h1{font-size:clamp(22px,2vw,28px);line-height:1.32;letter-spacing:-.052em}
@@ -214,7 +212,7 @@ footer a{margin-left:auto}
   .board{border-radius:10px}
   .hero{display:grid;grid-template-columns:1fr;gap:5px}
   .source{margin:0;font-size:13px}
-  .demo,.eyebrow{font-size:13px}
+  .eyebrow{font-size:13px}
   .outcome,.outcome span{font-size:12px}
   #start{font-size:14px;padding:8px 12px}
   .transport{display:grid;grid-template-columns:repeat(4,auto) 1fr auto auto;gap:2px;padding-top:0}

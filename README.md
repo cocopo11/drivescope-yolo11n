@@ -1,8 +1,8 @@
-# DriveScope · 카메라 기반 주행 인지와 제어
+# DriveScope · 카메라 기반 자율주행 시뮬레이션
 
 **선행차가 감속하면 카메라 기반 제어기는 언제 브레이크를 밟을까?** 전방 카메라에서 선행차를 찾고, 차간거리를 추정해 속도와 제동을 제어했습니다. CARLA에서 매 프레임의 판단과 명령, 다음 프레임의 차량 반응을 연결해 검증했습니다.
 
-**[▶ A2 주행 리플레이 보기 · 15초](https://cocopo11.github.io/cctv-intrusion-detection/replay/)** · [도로 영상에서 세 모델 비교](https://cocopo11.github.io/cctv-intrusion-detection/) · [검출 성능](#실제-도로-객체-검출) · [주행 실패 분석](#폐루프-주행과-실패-분석)
+**[▶ A2 주행 리플레이 보기 · 15초](https://cocopo11.github.io/cctv-intrusion-detection/)** · [검출 성능](#실제-도로-객체-검출) · [주행 실패 분석](#폐루프-주행과-실패-분석)
 
 | 대표 사례 · 선행차 감속과 재추종 | 실험에서 확인한 결과 |
 |---|---|
@@ -10,7 +10,7 @@
 | **시간 기준** | 재추종과 목적지 정지에 성공했습니다. 제어 주기 p95는 **56.48 ms**로 50 ms 기준을 넘었습니다. |
 | **모델 선택** | 실제 도로 이미지에서 v4가 v3보다 mAP50-95 **1.16%p** 높았습니다. 단기 추적 ID 증가로 주행에는 **v3 FP32**를 유지했습니다. |
 
-[![CARLA 전방 녹화와 첫 제동 명령 시점의 선행차 인식, 차량 상태, 속도·제동 그래프](docs/images/drivescope-a2.png)](https://cocopo11.github.io/cctv-intrusion-detection/replay/)
+[![CARLA 전방 녹화와 첫 제동 명령 시점의 선행차 인식, 차량 상태, 속도·제동 그래프](docs/images/drivescope-a2.png)](https://cocopo11.github.io/cctv-intrusion-detection/)
 
 ## 15초 동안 일어난 일
 
@@ -98,13 +98,11 @@ Town10HD_Opt에서 목표 지점 11.5 m, 순항 약 5 km/h의 직선 주행을 �
 
 ![반환된 주기의 지연 분포와 별도 안전 중단 사례](replay/assets/latency_distribution.png)
 
-## 주행영상 분석과 사람 검수
+## 객체 추적에서 폐루프 제어까지
 
-[도로 영상 비교 데모](https://cocopo11.github.io/cctv-intrusion-detection/)에서 동일한 장면을 COCO 원본, v2, v3로 바꿔 보세요. 탐지 박스와 관측 ID, 대표 프레임 5개의 **Inkling 2 Mini** 설명을 대조할 수 있습니다. 공개 화면은 사전 분석 결과를 읽고 모델별 검수 상태와 메모를 현재 브라우저에 저장합니다.
+처음에는 주행 영상에서 같은 차량을 여러 프레임에 걸쳐 추적했습니다. 이후 BDD100K로 모델을 파인튜닝하고, 검출 성능과 추적 ID가 얼마나 오래 유지되는지 함께 비교했습니다. v4는 정지 이미지에서 더 높은 점수를 얻었지만, CARLA 녹화에서는 짧게 나타났다 사라지는 ID가 늘었습니다.
 
-로컬 서비스는 MP4 업로드와 형식 검증, SQLite 작업 큐, YOLO11n·ByteTrack 분석, Inkling 설명, 프레임별 사람 검수 기록을 연결합니다. Inkling 설명에서 누락이나 모순을 발견하면 원본 이미지와 탐지 좌표를 직접 확인합니다. 예를 들어 60번 프레임에서 세 검출기는 왼쪽 빨간 차에 박스를 그렸지만 설명에는 대응 박스가 없다고 나왔습니다. 설명은 검수 참고 자료이며 제어에 사용하지 않습니다.
-
-[서비스 시연 안내](docs/demo_guide.md) · [정적 데모 사용법](docs/public_demo.md) · [Inkling 출력 검증](docs/inkling_output_stabilization.md)
+주행 실험에서는 프레임마다 선택한 선행차와 차간거리 추정값을 제동 명령, 다음 프레임의 차량 반응과 연결했습니다. 이 기록으로 A2에서 제동이 적용된 시점을 확인했고, A3에서 카메라 수신 지연으로 제어 기한을 넘긴 상황도 추적할 수 있었습니다.
 
 ## 로컬에서 결과 확인하기
 
@@ -114,95 +112,30 @@ Python 3으로 아래 명령을 저장소 루트에서 실행합니다. 이미 �
 python -m http.server 8080 --bind 127.0.0.1 --directory replay
 ```
 
-브라우저에서 `http://127.0.0.1:8080/`을 열면 영상과 속도·제동 그래프, 결과표가 나타납니다. **주행 영상 재생**을 누르거나 그래프에서 시점을 선택하세요. 영상 파일을 읽지 못해도 기록된 관측을 탐색할 수 있습니다. 두 화면을 연결할 때는 기존 `demo/`의 내용을 정적 사이트 루트에, `replay/`를 그 아래 같은 이름의 하위 폴더에 둡니다.
-
-## 주행영상 검수 서비스 설치와 실행
-
-[환경 구성 및 패키지 버전](docs/environment_repro.md)을 따라 WSL2에서 웹 서버, YOLO, Inkling 환경을 준비합니다. 웹 서버와 단일 GPU 워커는 별도 프로세스로 실행됩니다. 공개 저장소의 검수 서비스 기본 주소는 `http://127.0.0.1:8765/`입니다. Pages의 **도로 영상 비교**는 사전 분석 결과를 사용하므로 이 설치가 필요하지 않습니다.
-
-```bash
-# 저장소 루트에서 사전 환경·포트·잠금 점검
-./scripts/run_mvp.sh --check-only
-
-# 웹 서버와 GPU 워커를 시작한 뒤 http://127.0.0.1:8765/ 접속
-./scripts/run_mvp.sh
-
-# 안전 종료 (실행 터미널에서 Ctrl+C 또는 별도 터미널에서 실행)
-./scripts/stop_mvp.sh
-```
-
-초기 선택은 **기본 모델 (YOLO11n COCO)**입니다. **주행 특화 v2 — 실험**과 **주행 특화 v3 — 실험**도 선택할 수 있습니다. `.pt` 가중치는 저장소에서 제외됩니다. 로컬 가중치가 없거나 SHA-256이 다르면 해당 실험 모델에 사용 불가 사유가 표시됩니다. 공개 데모에서는 가중치 없이 세 모델의 저장된 결과를 볼 수 있습니다. [환경 설정](docs/environment_repro.md) · [시연 가이드](docs/demo_guide.md)
-
-1. 업로드는 MP4만 지원합니다. 파일은 200 MB 이하, 길이는 180초 이하여야 합니다.
-2. 대표 프레임을 고르고 원본과 탐지 박스, Inkling의 설명을 대조합니다. 박스를 선택하면 해당 객체를 강조합니다.
-3. 검수 상태와 메모는 로컬 서비스에서 분석 원본과 별개로 저장합니다. 공개 데모에서는 해당 브라우저에만 저장합니다.
+브라우저에서 `http://127.0.0.1:8080/`을 열면 영상과 속도·제동 그래프, 결과표가 나타납니다. **주행 영상 재생**을 누르거나 그래프에서 시점을 선택하세요. 영상 파일을 읽지 못해도 기록된 관측을 탐색할 수 있습니다.
 
 <details>
-<summary>기존 BDD100K v2 학습, 고정 평가 및 테스트 재현 명령</summary>
+<summary>BDD100K 파인튜닝과 평가 재현 예시 · v2</summary>
 
-아래 명령은 기존 영상 분석 서비스와 v2 실험용입니다. 위의 v4 및 CARLA 결과는 저장한 측정값을 제공합니다. BDD100K 자료는 해당 사용 조건을 확인하고 별도로 준비해야 합니다.
-
-가상환경(`~/.venvs/cctv-web`, `~/.venvs/cctv-yolo`, `~/.venvs/cctv-inkling`) 설치 및 잠금 파일은 [`docs/environment_repro.md`](docs/environment_repro.md)와 `envs/*.lock.txt`를 참고하세요.
+기존 v2 실험의 명령입니다. 위의 네 모델 독립 시험과는 데이터 분할이 다릅니다. 별도로 준비한 BDD100K 2018 데이터와 COCO 초기 가중치가 필요합니다. [YOLO 환경의 패키지 버전](envs/yolo-requirements.lock.txt)을 확인한 뒤 저장소 루트에서 실행합니다.
 
 ```bash
-# 저장소 루트에서 실행
-
-# 1) 공개 주행영상 샘플 준비 (commaai/comma2k19 MIT -> samples/driving_01.mp4)
-~/.venvs/cctv-yolo/bin/python tools/prepare_driving_sample.py
-
-# 2) BDD100K 2018 6클래스 부분집합 준비 (v1 1k -> v2 5k/1k/1k, ~/datasets/에 생성)
+# 1) BDD100K 2018 6클래스 부분집합 준비 (v1 1k -> v2 5k/1k/1k, ~/datasets/에 생성)
 ~/.venvs/cctv-yolo/bin/python tools/prepare_bdd100k_yolo.py
 ~/.venvs/cctv-yolo/bin/python tools/prepare_bdd100k_yolo_v2.py
 
-# 3) YOLO11n 주행 파인튜닝 v2 학습 (5,000장, 50에포크, AdamW lr0=0.001, seed=42)
+# 2) YOLO11n 주행 파인튜닝 v2 학습 (5,000장, 50에포크, AdamW lr0=0.001, seed=42)
 ~/.venvs/cctv-yolo/bin/python tools/train_yolo_drive.py \
   --data configs/yolo_finetune/bdd100k_6cls_v2.yaml \
   --weights yolo11n.pt --name train_v2_50ep_seed42 \
   --epochs 50 --batch 16 --imgsz 640 --seed 42 \
   --optimizer AdamW --lr0 0.001
 
-# 4) 고정 기준 최종 평가 (원본 / v1 / v2 -> test_v2 1,000장 비교)
+# 3) 고정 기준 최종 평가 (원본 / v1 / v2 -> test_v2 1,000장 비교)
 ~/.venvs/cctv-yolo/bin/python tools/compare_yolo_v2_final.py --freeze-only
 ~/.venvs/cctv-yolo/bin/python tools/eval_yolo_drive.py --weights yolo11n.pt --dataset-root ~/datasets/bdd100k_yolo_v2_test_view --split test --allow-final-test --manifest runs/yolo_finetune/eval_final_test_v2/manifest_test_v2_alias.json --out runs/yolo_finetune/eval_final_test_v2/test_v2_1000_pretrained.json
 ~/.venvs/cctv-yolo/bin/python tools/eval_yolo_drive.py --weights runs/yolo_finetune/train_v2_50ep_seed42/weights/best.pt --dataset-root ~/datasets/bdd100k_yolo_v2_test_view --split test --allow-final-test --manifest runs/yolo_finetune/eval_final_test_v2/manifest_test_v2_alias.json --out runs/yolo_finetune/eval_final_test_v2/test_v2_1000_v2_best.json
 ~/.venvs/cctv-yolo/bin/python tools/compare_yolo_v2_final.py
-
-# 5) 로컬 웹 서비스 실행 또는 CLI 단독 파이프라인 실행
-./scripts/run_mvp.sh
-python3 tools/drive_review.py --video samples/driving_01.mp4
-
-# 6) 자동화 테스트 실행
-~/.venvs/cctv-web/bin/python -m unittest discover -s tests -p 'test_*.py' -v
-~/.venvs/cctv-yolo/bin/python -m unittest tests/test_yolo_eval.py -v
-```
-
-</details>
-
-<details>
-<summary>업로드 제한, 모델별 설정과 저장 위치</summary>
-
-| 구분 | 기본값 / 제한 | 비고 |
-| --- | --- | --- |
-| **업로드 형식·크기·길이** | `.mp4` 전용 · 최대 `200 MB` · 최대 `180초` | 크기 초과 시 `413` 즉시 중단, `--probe-only` 디코딩 실패 시 `400` 거부 |
-| **YOLO 모델 선택** | 기본값 `yolo11n_coco_default`, 실험 선택 `yolo11n_drive_v2_exp`, `yolo11n_drive_v3_exp` | 등록된 `model_id`만 허용, SHA-256 누락·불일치 시 사용 불가 표시(대체 금지) |
-| **YOLO 기본 설정** | `classes=person,bicycle,car,motorcycle,bus,truck`, `conf=0.4`, `iou=0.5`, `imgsz=640`, `max_keyframes=5` | UI에서 모델·`classes`·`conf`·`max_keyframes`·`skip_inkling` 조정 가능 |
-| **Inkling 기본 설정** | `thinkingmachines/Inkling-2-Mini`, `max_model_len=4096`, `gpu_memory_utilization=0.86`, `max_new_tokens=768` (재시도 최대 1회 `896`), `reasoning_effort=none`, `temperature=0.2` | NVFP4+MXFP8 네이티브 실행(vLLM), 일부 설명 최종 실패 시 `partial` 상태 집계 |
-
-`runs/`, `datasets/`, `*.pt`는 `.gitignore`로 Git 추적에서 제외됩니다.
-- `runs/uploads/`: 업로드 MP4 (`<upload_id>_<filename>`)
-- `runs/jobs/jobs.sqlite3`: SQLite 영속 작업 큐 DB 및 작업 로그
-- `runs/drive_review/<run_id>/`: 분석 원본 아티팩트 (`summary.json`, `detections.json`, `keyframes.json`, `keyframes/`, `inkling/`, `logs/`)
-- `runs/user_reviews/<run_id>.json`: 프레임별 사람 검수 상태·메모(분석 원본과 분리 저장)
-
-</details>
-
-<details>
-<summary>기존 CCTV 침입 감지 도구 실행</summary>
-
-별도 데모에서는 첫 프레임에 다각형 관심 영역을 지정하고, 사람의 박스 중심점이 영역 안에 들어오면 스냅샷과 경보를 남깁니다. `zone.json`, `snapshots/`, `alerts.json`을 사용하며 Flask 대시보드 포트는 5000입니다. Discord 알림 설정은 로컬에서 관리합니다.
-
-```bash
-python intrusion.py
 ```
 
 </details>
@@ -211,9 +144,7 @@ python intrusion.py
 
 - 저장소 코드는 [Apache License 2.0](LICENSE)을 따릅니다. 외부 모델·데이터에는 각 제공처의 조건이 적용됩니다.
 - YOLO11n 기본 모델은 COCO로 사전 학습한 Ultralytics 가중치입니다. [Ultralytics 사용 조건](https://www.ultralytics.com/license)에서 AGPL-3.0과 상용 라이선스 범위를 확인할 수 있습니다. 도로 실험용 v2·v3·v4 가중치는 저장소에 포함되지 않습니다.
-- Inkling 2 Mini(`thinkingmachines/Inkling-2-Mini`)는 Thinking Machines Lab의 Apache-2.0 공개 가중치를 사용합니다. 실험 환경에서 약 30.3~31.2 GiB의 VRAM을 사용했습니다. 별도 장비에서 같은 실행 환경을 재구성하는 과정은 검증하지 않았습니다.
-- 기존 도로 데모 영상 `driving_01.mp4`의 출처는 `commaai/comma2k19`입니다. 해당 자료는 MIT 라이선스로 제공됩니다. 실제 차량 수와 추적 정확도를 평가할 정답 ID는 없습니다.
-- BDD100K 데이터와 라벨의 사용 범위는 제공처 약관을 따릅니다. 기존 [v2 시험](docs/yolo_finetune_v2_final_eval.md)과 [v3 시험](docs/yolo_finetune_v3_final_eval.md)은 위의 독립 시험과 평가 대상을 구분합니다. [기존 영상별 관찰 기록](docs/yolo_v3_service_and_multivideo_eval.md)도 확인할 수 있습니다.
+- BDD100K 데이터와 라벨의 사용 범위는 제공처 약관을 따릅니다. 기존 [v2 시험](docs/yolo_finetune_v2_final_eval.md)과 [v3 시험](docs/yolo_finetune_v3_final_eval.md)은 위의 독립 시험과 평가 대상을 구분합니다.
 
 ## 적용 범위와 다음 연구
 

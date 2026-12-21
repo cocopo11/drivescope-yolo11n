@@ -10,13 +10,12 @@
   <link rel="icon" href="./mark.svg">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./measurements.js"></script>
-  <script defer src="./app.js"></script>
+  <script defer src="./app.js?v=2"></script>
 </head>
 <body>
 <header><div class="wrap bar">
   <a class="brand" href="#trace"><img src="./mark.svg" width="34" height="34" alt="">DriveScope</a>
   <nav aria-label="실험 결과"><a href="#trace">주행 리플레이</a><a href="#trials">폐루프 주행</a><a href="#vision">모델 비교</a></nav>
-  <a class="demo" href="../">도로 영상 비교 <span aria-hidden="true">↗</span></a>
 </div></header>
 <main class="wrap">
   <section id="trace" aria-labelledby="case">
@@ -28,7 +27,7 @@
     </div>
     <div class="board" id="board" hidden>
       <div class="camera" id="camera">
-        <video id="drive" muted playsinline preload="auto" width="1280" height="720" aria-hidden="true"></video>
+        <video id="drive" data-src="./drive.mp4" muted playsinline preload="auto" width="1280" height="720" aria-hidden="true"></video>
         <canvas id="lens" width="1280" height="720" role="img"
           aria-label="CARLA A2 전방 카메라 녹화와 선행차 인식, 차로 및 제어 정보"></canvas>
         <button id="start" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>주행 영상 재생</button>

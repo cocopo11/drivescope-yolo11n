@@ -2,10 +2,6 @@
 
 (() => {
   const $ = id => document.getElementById(id);
-  // A standalone copy served at / has no sibling road demo.
-  if (location.protocol === 'file:' || ['/', '/index.html'].includes(location.pathname)) {
-    document.querySelector('.demo').hidden = true;
-  }
   const {samples, events} = driveSeries;
   const last = samples.length - 1;
   const labels = ['출발', '선행차 감속', '첫 제동 명령', '재추종', '목적지 제동', '정지'];
@@ -359,7 +355,7 @@
     button.addEventListener('click', () => jump(i));
     $('events').append(button);
   }
-  video.src = './drive.mp4';
+  video.src = video.dataset.src;
   document.querySelector('.board').hidden = false;
   range.max = last;
   range.disabled = false;
