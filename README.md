@@ -2,7 +2,7 @@
 
 **선행차가 감속하면 카메라 기반 제어기는 언제 브레이크를 밟을까?** 전방 카메라에서 선행차를 찾고, 차간거리를 추정해 속도와 제동을 제어했습니다. CARLA에서 매 프레임의 판단과 명령, 다음 프레임의 차량 반응을 연결해 검증했습니다.
 
-**[A2 속도·제동 그래프 탐색](https://cocopo11.github.io/cctv-intrusion-detection/replay/)** · [도로 영상에서 세 모델 비교](https://cocopo11.github.io/cctv-intrusion-detection/) · [검출 성능](#실제-도로-객체-검출) · [주행 실패 분석](#폐루프-주행과-실패-분석)
+**[▶ A2 주행 리플레이 보기 · 15초](https://cocopo11.github.io/cctv-intrusion-detection/replay/)** · [도로 영상에서 세 모델 비교](https://cocopo11.github.io/cctv-intrusion-detection/) · [검출 성능](#실제-도로-객체-검출) · [주행 실패 분석](#폐루프-주행과-실패-분석)
 
 | 대표 사례 · 선행차 감속과 재추종 | 실험에서 확인한 결과 |
 |---|---|
@@ -10,11 +10,11 @@
 | **시간 기준** | 재추종과 목적지 정지에 성공했습니다. 제어 주기 p95는 **56.48 ms**로 50 ms 기준을 넘었습니다. |
 | **모델 선택** | 실제 도로 이미지에서 v4가 v3보다 mAP50-95 **1.16%p** 높았습니다. 단기 추적 ID 증가로 주행에는 **v3 FP32**를 유지했습니다. |
 
-[![선행차가 감속한 뒤 첫 제동 명령이 나온 시점의 속도와 제동 그래프](replay/assets/a2.png)](https://cocopo11.github.io/cctv-intrusion-detection/replay/)
+[![CARLA 전방 녹화와 첫 제동 명령 시점의 선행차 인식, 차량 상태, 속도·제동 그래프](docs/images/drivescope-a2.png)](https://cocopo11.github.io/cctv-intrusion-detection/replay/)
 
 ## 15초 동안 일어난 일
 
-[실험 결과 화면](https://cocopo11.github.io/cctv-intrusion-detection/replay/)에서 **첫 제동 명령**을 선택하고 한 프레임 앞으로 이동해 보세요. 입력과 차량 반응이 시뮬레이션 한 틱만큼 떨어져 있습니다.
+전방 카메라와 인지 결과를 담은 **CARLA 녹화**입니다. [주행 리플레이](https://cocopo11.github.io/cctv-intrusion-detection/replay/)에서 **첫 제동 명령**을 선택하고 **다음 프레임**을 누르세요. 입력과 차량 반응이 시뮬레이션 한 틱만큼 떨어져 있습니다.
 
 | 첫 관측 기준 | 센서 프레임 | 기록 |
 |---:|---:|---|
@@ -37,7 +37,7 @@
 | 판단과 제어 | 추종·감속·정지 상태에서 목표 속도와 가속·제동·조향 명령을 정합니다. 센서 프레임과 명령 번호를 연결해 실제 적용을 확인합니다. |
 | 독립 안전 감시와 평가 | 시뮬레이터 정답은 독립 감시와 사후 평가에 사용합니다. 카메라 기반 제어 정책에는 정답 위치나 거리를 제공하지 않습니다. |
 
-실험 환경은 Windows의 CARLA 1.0, WSL2, RTX 5090, Python 3.13, PyTorch 2.14.1, CUDA 13.0, Ultralytics 8.4.224입니다. OpenCV와 NumPy로 영상과 기하 정보를 처리했습니다. 결과 화면은 HTML, CSS, JavaScript와 SVG만 사용합니다.
+실험 환경은 Windows의 CARLA 1.0, WSL2, RTX 5090, Python 3.13, PyTorch 2.14.1, CUDA 13.0, Ultralytics 8.4.224입니다. OpenCV와 NumPy로 영상과 기하 정보를 처리했습니다. 웹 화면은 HTML 비디오와 Canvas, JavaScript, SVG를 사용합니다. 브라우저에서 녹화와 실측값을 함께 재생하며 모델을 새로 실행하지 않습니다.
 
 ## 실제 도로 객체 검출
 
@@ -114,7 +114,7 @@ Python 3으로 아래 명령을 저장소 루트에서 실행합니다. 이미 �
 python -m http.server 8080 --bind 127.0.0.1 --directory replay
 ```
 
-브라우저에서 `http://127.0.0.1:8080/`을 열면 속도·제동 그래프와 결과표가 나타납니다. 두 화면을 연결할 때는 기존 `demo/`의 내용을 정적 사이트 루트에, `replay/`를 그 아래 같은 이름의 하위 폴더에 둡니다.
+브라우저에서 `http://127.0.0.1:8080/`을 열면 영상과 속도·제동 그래프, 결과표가 나타납니다. **주행 영상 재생**을 누르거나 그래프에서 시점을 선택하세요. 영상 파일을 읽지 못해도 기록된 관측을 탐색할 수 있습니다. 두 화면을 연결할 때는 기존 `demo/`의 내용을 정적 사이트 루트에, `replay/`를 그 아래 같은 이름의 하위 폴더에 둡니다.
 
 ## 주행영상 검수 서비스 설치와 실행
 
@@ -221,4 +221,10 @@ python intrusion.py
 
 **자료 출처** · [BDD100K](https://github.com/bdd100k/bdd100k/blob/master/doc/source/license.rst) · [Ultralytics](https://www.ultralytics.com/license) · [CARLA UE5](https://github.com/carla-simulator/carla/tree/ue5-dev)
 
-공개 실험 페이지에는 집계 그래프와 A2 실측 수치만 담았습니다. BDD100K 원본·라벨, 모델 가중치와 CARLA 카메라 녹화는 포함하지 않습니다.
+## 주행 녹화와 출처
+
+주행 리플레이에는 완성된 A2 영상 한 편(1280×720, 20 FPS)과 300개 관측이 있습니다. 마지막 관측에서는 명령을 보내지 않았습니다. 카메라 원본 묶음, 다른 시나리오 녹화, BDD100K 원본과 라벨, 가중치, 실행 로그는 제공하지 않습니다.
+
+[CARLA 1.0](https://carla.org/2026/11/17/release-1.0/)에서 Town10HD_Opt 맵과 vehicle.tesla.model3를 사용했습니다. 영상과 대표 화면에는 인지 결과와 제어 정보를 덧붙였습니다. Computer Vision Center (CVC), Universitat Autònoma de Barcelona (UAB) 및 CARLA 기여자에게 출처를 밝힙니다. [CARLA 전용 에셋](https://github.com/carla-simulator/carla/blob/3ea166118d2c3c094b13b15c5b7a66a9a279998d/README.md)은 CC BY로 표시되며 제3자 콘텐츠의 권리는 각 제공자에게 있습니다. 영상과 화면에는 저장소 코드 라이선스가 일괄 적용되지 않습니다.
+
+[영상 크레딧과 이용 조건](https://cocopo11.github.io/cctv-intrusion-detection/replay/#credits) · [Unreal Engine 이용약관](https://www.unrealengine.com/eula/unrealengine) · [Epic 콘텐츠 이용약관](https://www.unrealengine.com/eula/content)

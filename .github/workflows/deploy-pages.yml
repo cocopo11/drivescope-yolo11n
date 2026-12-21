@@ -67,11 +67,15 @@ jobs:
               target.parent.mkdir(parents=True, exist_ok=True)
               target.write_bytes(data)
 
-          if len(seen) != 48 or sum(name.startswith("replay/") for name in seen) != 13:
-              raise ValueError("Expected 35 demo files and 13 DriveScope files")
+          replay = {name for name in seen if name.startswith("replay/")}
+          if len(seen) != 49 or len(replay) != 14:
+              raise ValueError("Expected 35 demo files and 14 DriveScope files")
+          if {name for name in replay if name.endswith(".mp4")} != {"replay/drive.mp4"}:
+              raise ValueError("Expected only the A2 video in DriveScope")
           PY
           test -f pages-site/index.html
           test -f pages-site/replay/index.html
+          test -s pages-site/replay/drive.mp4
           (cd pages-site && sha256sum --strict --check ../.github/pages.sha256)
 
       - name: Setup Pages

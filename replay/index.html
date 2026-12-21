@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101f33">
   <meta name="description" content="선행차 감속과 재추종 15초의 제어 기록과 YOLO11n 모델 비교, CARLA 폐루프 실험 결과를 확인하세요.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>DriveScope · 주행 실험 결과</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; media-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>DriveScope · CARLA 주행 리플레이</title>
   <link rel="icon" href="./mark.svg">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./measurements.js"></script>
@@ -15,54 +15,75 @@
 <body>
 <header><div class="wrap bar">
   <a class="brand" href="#trace"><img src="./mark.svg" width="34" height="34" alt="">DriveScope</a>
-  <nav aria-label="실험 결과"><a href="#trace">A2 분석</a><a href="#trials">폐루프 주행</a><a href="#vision">모델 비교</a></nav>
+  <nav aria-label="실험 결과"><a href="#trace">주행 리플레이</a><a href="#trials">폐루프 주행</a><a href="#vision">모델 비교</a></nav>
   <a class="demo" href="../">도로 영상 비교 <span aria-hidden="true">↗</span></a>
 </div></header>
 <main class="wrap">
   <section id="trace" aria-labelledby="case">
     <div class="hero">
-      <div>
-        <div class="eyebrow">CARLA 폐루프 실험 <span>·</span> YOLO11n v3 FP32</div>
-        <h1 id="case"><span>A2</span> 선행차 감속과 재추종</h1>
-        <p>선행차 감속 <strong>0.55초 뒤</strong> 첫 제동 명령을 보냈고, <strong>0.60초 뒤</strong> 자차가 감속했습니다.</p>
-      </div>
+      <h1 id="case"><span>A2</span> 선행차 감속과 재추종</h1>
+      <span class="source">CARLA 녹화 · 15초 · 20 FPS</span>
       <div class="outcome"><span class="pass">기능 통과</span><span class="warn">실시간 미달</span>
-        <p>제어 주기 p95 <strong>56.48 ms</strong> <span> / 목표 50 ms 이하</span></p>
-      </div>
+        <span>제어 주기 p95 <b>56.48 ms</b></span></div>
     </div>
-    <div class="board" hidden>
-      <div class="events" id="events" role="group" aria-label="주요 이벤트로 이동" hidden></div>
-      <div class="workspace">
-        <div class="plot">
-          <div class="chart-head"><h2>주행 기록</h2><span>시뮬레이션 15초 · 300프레임</span></div>
+    <div class="board" id="board" hidden>
+      <div class="camera" id="camera">
+        <video id="drive" muted playsinline preload="auto" width="1280" height="720" aria-hidden="true"></video>
+        <canvas id="lens" width="1280" height="720" role="img"
+          aria-label="CARLA A2 전방 카메라 녹화와 선행차 인식, 차로 및 제어 정보"></canvas>
+        <button id="start" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>주행 영상 재생</button>
+        <p id="notice" role="status">전방 카메라 영상을 불러오는 중입니다.</p>
+      </div>
+      <div class="transport" role="group" aria-label="녹화 재생과 시점 이동">
+        <div class="scrub"><input id="sample" type="range" aria-label="관측 시점" min="0" max="299" step="1" value="0" disabled></div>
+        <button id="play" type="button" title="재생 (Space)" aria-label="재생" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18l14-9Z"/><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>
+        </button>
+        <button id="restart" type="button" title="처음부터 재생" aria-label="처음부터 재생" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="stroke"><path d="M4 5v6h6M4 11a8 8 0 1 1 1.7 6"/></svg>
+        </button>
+        <button type="button" id="prev" title="이전 프레임 (←)" aria-label="이전 프레임" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h2v14H5zM19 5 8 12l11 7Z"/></svg>
+        </button>
+        <button type="button" id="next" title="다음 프레임 (→)" aria-label="다음 프레임" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2v14h-2zM5 5l11 7-11 7Z"/></svg>
+        </button>
+        <div class="clock"><span id="time"></span><span class="duration"> / 15.00초</span></div>
+        <span id="frame"></span>
+        <select id="rate" aria-label="재생 속도" disabled>
+          <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option>
+          <option value="1.5">1.5×</option><option value="2">2×</option>
+        </select>
+        <button type="button" id="full" title="전체화면 (F)" aria-label="전체화면">
+          <svg viewBox="0 0 24 24" class="stroke" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+        </button>
+      </div>
+      <aside aria-label="선택한 시점의 차량 상태">
+        <div class="identify"><h2>차량 상태 <small id="mobile-frame" aria-hidden="true"></small></h2><span id="mode"></span></div>
+        <dl id="stats">
+          <div><dt>현재 속도</dt><dd id="speed"></dd></div>
+          <div><dt>목표 속도</dt><dd id="target"></dd></div>
+          <div class="distance"><dt>추정 차간거리</dt><dd id="gap"></dd></div>
+          <div><dt>제동 명령</dt><dd id="demand"></dd></div>
+          <div><dt>제동 적용값</dt><dd id="applied"></dd></div>
+        </dl>
+        <div class="note"><strong id="event"></strong><p id="explanation"></p></div>
+      </aside>
+      <div class="events" id="events" role="group" aria-label="주요 이벤트로 이동"></div>
+      <div class="plot">
+        <div>
           <div class="legend"><b>속도 <small>km/h</small></b><span>현재 <i id="v-now"></i></span><span class="goal">목표 <i id="v-target"></i></span></div>
           <svg id="velocity" aria-label="자차 현재 속도와 목표 속도" role="img"></svg>
-          <div class="legend"><b>제동 명령 <small>%</small></b><span class="brake">제동 입력 비율 <i id="v-brake"></i></span></div>
-          <svg id="commands" aria-label="프레임별 제동 명령의 비율" role="img"></svg>
-          <label for="sample" class="sr">관측 시점 선택</label>
-          <div class="scrub"><input id="sample" type="range" min="0" max="299" step="1" value="102" disabled></div>
-          <div class="hint">그래프를 누르거나 슬라이더를 움직여 시점을 선택하세요.</div>
         </div>
-        <aside aria-label="선택한 시점의 차량 상태">
-          <div class="scrub-head">
-            <button type="button" id="prev" aria-label="이전 프레임" disabled>‹</button>
-            <output id="time" for="sample">5.10초</output>
-            <button type="button" id="next" aria-label="다음 프레임" disabled>›</button>
-          </div>
-          <div class="identify"><span id="frame"></span><span id="mode"></span></div>
-          <dl id="stats">
-            <div><dt>현재 속도</dt><dd id="speed"></dd></div>
-            <div><dt>목표 속도</dt><dd id="target"></dd></div>
-            <div><dt>제동 명령</dt><dd id="demand"></dd></div>
-            <div><dt>제동 적용값</dt><dd id="applied"></dd></div>
-            <div><dt>추정 차간거리</dt><dd id="gap"></dd></div>
-          </dl>
-          <div class="note"><strong id="event"></strong><p id="explanation"></p></div>
-        </aside>
+        <div>
+          <div class="legend"><b>제동 명령 <small>%</small></b><span class="brake">입력 비율 <i id="v-brake"></i></span></div>
+          <svg id="commands" aria-label="프레임별 제동 명령의 비율" role="img"></svg>
+        </div>
       </div>
     </div>
-    <noscript>JavaScript를 켜면 기록된 속도와 제동 명령을 탐색할 수 있습니다. 아래 표와 그래프는 그대로 확인할 수 있습니다.</noscript>
-    <p class="caption">실험 기록을 첫 관측부터 0.05초 간격으로 표시합니다. 제동 명령은 해당 관측으로 계산한 값이며 적용값은 그때 차량에서 읽은 값입니다. 차간거리는 카메라 추정값입니다.</p>
+    <noscript>JavaScript를 켜면 녹화 영상과 제어 기록을 탐색할 수 있습니다.</noscript>
+    <p class="caption">그래프를 누르거나 타임라인을 움직여 0.05초 단위로 관측을 살펴보세요. 5.10초에 보낸 첫 제동 명령은 <button type="button" id="applied-event" hidden>5.15초에 처음 적용</button><noscript>5.15초에 처음 적용</noscript>됐습니다. 차간거리는 카메라 추정값입니다.</p>
+    <p class="caption">시뮬레이션 녹화는 20 FPS로 재생되며 당시 처리량은 26.30 FPS였습니다. 상자와 ID, 차선, 주행 영역 및 경로는 녹화 당시 인지·계획 결과입니다.</p>
   </section>
 
   <section id="trials" aria-labelledby="drive-title">
@@ -103,6 +124,15 @@
     <p class="caption">그림을 선택하면 크게 볼 수 있습니다. 오프라인 처리량은 센서 전송과 제어를 포함하지 않습니다.</p>
     <a class="structure" href="./assets/architecture.png">전방 카메라부터 차량 제어까지 시스템 구조 보기 ↗</a>
   </section>
+  <details id="credits">
+    <summary>녹화 출처와 이용 조건</summary>
+    <p><a href="https://carla.org/2026/11/17/release-1.0/">CARLA 1.0</a> · Computer Vision Center (CVC), Universitat Autònoma de Barcelona (UAB) 및 CARLA 기여자.
+    Town10HD_Opt 맵과 vehicle.tesla.model3를 사용한 A2 녹화에 인지 결과와 제어 정보를 덧붙였습니다.
+    <a href="https://github.com/carla-simulator/carla/blob/3ea166118d2c3c094b13b15c5b7a66a9a279998d/README.md">CARLA 전용 에셋</a>은 <a href="https://creativecommons.org/share-your-work/cclicenses/">CC BY</a>로 표시됩니다. 제3자 콘텐츠와 표장에는 각 권리자의 조건이 적용됩니다.</p>
+    <p>DriveScope uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
+    Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.</p>
+    <a href="https://www.unrealengine.com/eula/unrealengine">Unreal Engine 이용약관</a> · <a href="https://www.unrealengine.com/eula/content">Epic 콘텐츠 이용약관</a>
+  </details>
 </main>
 <dialog id="figure" aria-labelledby="figure-title">
   <div><h2 id="figure-title"></h2><button type="button" id="close" autofocus>닫기</button></div>
