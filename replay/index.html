@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101f33">
+  <meta name="description" content="선행차 감속과 재추종 15초의 제어 기록과 YOLO11n 모델 비교, CARLA 폐루프 실험 결과를 확인하세요.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>DriveScope · 주행 실험 결과</title>
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./measurements.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="brand" href="#trace"><img src="./mark.svg" width="34" height="34" alt="">DriveScope</a>
+  <nav aria-label="실험 결과"><a href="#trace">A2 분석</a><a href="#trials">폐루프 주행</a><a href="#vision">모델 비교</a></nav>
+  <a class="demo" href="../">도로 영상 비교 <span aria-hidden="true">↗</span></a>
+</div></header>
+<main class="wrap">
+  <section id="trace" aria-labelledby="case">
+    <div class="hero">
+      <div>
+        <div class="eyebrow">CARLA 폐루프 실험 <span>·</span> YOLO11n v3 FP32</div>
+        <h1 id="case"><span>A2</span> 선행차 감속과 재추종</h1>
+        <p>선행차 감속 <strong>0.55초 뒤</strong> 첫 제동 명령을 보냈고, <strong>0.60초 뒤</strong> 자차가 감속했습니다.</p>
+      </div>
+      <div class="outcome"><span class="pass">기능 통과</span><span class="warn">실시간 미달</span>
+        <p>제어 주기 p95 <strong>56.48 ms</strong> <span> / 목표 50 ms 이하</span></p>
+      </div>
+    </div>
+    <div class="board" hidden>
+      <div class="events" id="events" role="group" aria-label="주요 이벤트로 이동" hidden></div>
+      <div class="workspace">
+        <div class="plot">
+          <div class="chart-head"><h2>주행 기록</h2><span>시뮬레이션 15초 · 300프레임</span></div>
+          <div class="legend"><b>속도 <small>km/h</small></b><span>현재 <i id="v-now"></i></span><span class="goal">목표 <i id="v-target"></i></span></div>
+          <svg id="velocity" aria-label="자차 현재 속도와 목표 속도" role="img"></svg>
+          <div class="legend"><b>제동 명령 <small>%</small></b><span class="brake">제동 입력 비율 <i id="v-brake"></i></span></div>
+          <svg id="commands" aria-label="프레임별 제동 명령의 비율" role="img"></svg>
+          <label for="sample" class="sr">관측 시점 선택</label>
+          <div class="scrub"><input id="sample" type="range" min="0" max="299" step="1" value="102" disabled></div>
+          <div class="hint">그래프를 누르거나 슬라이더를 움직여 시점을 선택하세요.</div>
+        </div>
+        <aside aria-label="선택한 시점의 차량 상태">
+          <div class="scrub-head">
+            <button type="button" id="prev" aria-label="이전 프레임" disabled>‹</button>
+            <output id="time" for="sample">5.10초</output>
+            <button type="button" id="next" aria-label="다음 프레임" disabled>›</button>
+          </div>
+          <div class="identify"><span id="frame"></span><span id="mode"></span></div>
+          <dl id="stats">
+            <div><dt>현재 속도</dt><dd id="speed"></dd></div>
+            <div><dt>목표 속도</dt><dd id="target"></dd></div>
+            <div><dt>제동 명령</dt><dd id="demand"></dd></div>
+            <div><dt>제동 적용값</dt><dd id="applied"></dd></div>
+            <div><dt>추정 차간거리</dt><dd id="gap"></dd></div>
+          </dl>
+          <div class="note"><strong id="event"></strong><p id="explanation"></p></div>
+        </aside>
+      </div>
+    </div>
+    <noscript>JavaScript를 켜면 기록된 속도와 제동 명령을 탐색할 수 있습니다. 아래 표와 그래프는 그대로 확인할 수 있습니다.</noscript>
+    <p class="caption">실험 기록을 첫 관측부터 0.05초 간격으로 표시합니다. 제동 명령은 해당 관측으로 계산한 값이며 적용값은 그때 차량에서 읽은 값입니다. 차간거리는 카메라 추정값입니다.</p>
+  </section>
+
+  <section id="trials" aria-labelledby="drive-title">
+    <div class="eyebrow">차량 제어 검증</div>
+    <h2 id="drive-title">목적지에 도착해도 지연 기준을 넘길 수 있습니다</h2>
+    <p>기존 두 모델의 저속 직선 주행 16회 중 기능 통과는 9회, 실시간까지 통과한 주행은 0회였습니다. 아래는 별도 진단과 기존 비교에서 기능을 통과한 v3 FP32 기록을 한 회씩 골랐습니다.</p>
+    <div class="table-card">
+      <table>
+        <thead><tr><th>시나리오</th><th>처리 FPS</th><th>주기 p95 <small>ms</small></th><th>명령 p95 <small>ms</small></th></tr></thead>
+        <tbody>
+          <tr><th>A2 <span>감속·재추종</span></th><td>26.30</td><td>56.48</td><td>55.70</td></tr>
+          <tr><th>A1 <span>선행차 추종</span></th><td>26.07</td><td>56.73</td><td>56.00</td></tr>
+          <tr><th>A0 <span>직선 주행·정지</span></th><td>26.05</td><td>55.68</td><td>55.33</td></tr>
+          <tr><th>A3 <span>정차 차량 접근 · 이전 비교</span></th><td>23.81</td><td>68.34</td><td>68.10</td></tr>
+        </tbody>
+      </table>
+      <p>실시간 기준은 20 FPS 이상, 제어 주기와 명령 반환 p95 각각 50 ms 이하, 200 ms 초과 명령 0건입니다. 처리 FPS는 폐루프 실행 당시의 벽시계 기준입니다.</p>
+    </div>
+    <div class="failure"><h3>후속 A3는 안전 중단됐습니다</h3>
+      <p>위 표의 A3와 별개인 후속 진단에서 RGB 수신이 206.47 ms 걸려 새 명령을 보내지 못했습니다. 당시 속도는 0 m/s, 시뮬레이터 기준 간격은 2.236 m였습니다. 이후 복구 21틱에서 정지 상태를 확인했습니다.</p>
+    </div>
+    <div class="pair">
+      <a href="./assets/closed_loop.png"><img src="./assets/closed_loop.png" alt="선별한 폐루프 주행의 제어 주기와 명령 반환 지연" width="1920" height="1080"></a>
+      <a href="./assets/latency_distribution.png"><img src="./assets/latency_distribution.png" alt="지연 분포와 후속 진단의 시간 초과" width="1920" height="1080"></a>
+    </div>
+  </section>
+
+  <section id="vision" aria-labelledby="model-title">
+    <div class="eyebrow">실제 도로 이미지와 오프라인 인지</div>
+    <h2 id="model-title">검출 성능은 v4가 높았고, 주행에는 v3를 유지했습니다</h2>
+    <p>BDD100K 기반 독립 시험 1,000장에서 mAP50-95는 v3 26.62%, v4 27.78%였습니다. 같은 전방 영상 928프레임에서 3프레임 이하로 관측된 ID 비율은 21.88%에서 41.38%로 늘었습니다. 추적 정답은 없으며 실제 제어 악화를 입증한 수치는 아닙니다.</p>
+    <div class="pair">
+      <a href="./assets/model_comparison.png"><img src="./assets/model_comparison.png" alt="COCO 원본과 v2, v3, v4의 독립 시험 성능" width="1920" height="1080"></a>
+      <a href="./assets/class_comparison.png"><img src="./assets/class_comparison.png" alt="6개 클래스별 AP와 재현율" width="1920" height="1080"></a>
+      <a href="./assets/training_curves.png"><img src="./assets/training_curves.png" alt="학습 손실과 검증 결과" width="1920" height="1080"></a>
+      <a href="./assets/accuracy_speed.png"><img src="./assets/accuracy_speed.png" alt="FP32와 FP16의 정확도 및 오프라인 처리량" width="1920" height="1080"></a>
+    </div>
+    <p class="caption">그림을 선택하면 크게 볼 수 있습니다. 오프라인 처리량은 센서 전송과 제어를 포함하지 않습니다.</p>
+    <a class="structure" href="./assets/architecture.png">전방 카메라부터 차량 제어까지 시스템 구조 보기 ↗</a>
+  </section>
+</main>
+<dialog id="figure" aria-labelledby="figure-title">
+  <div><h2 id="figure-title"></h2><button type="button" id="close" autofocus>닫기</button></div>
+  <img alt="">
+</dialog>
+<footer><div class="wrap"><strong>DriveScope</strong><span>저속 직선 시뮬레이션 · 실험 결과</span><a href="#trace">위로 ↑</a></div></footer>
+</body></html>
