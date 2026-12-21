@@ -40,13 +40,47 @@ jobs:
           test -f demo/media/driving_01.mp4
           test -f demo/media/keyframes/raw/kf_00_f000060.jpg
 
+      - name: Assemble verified demo and DriveScope results
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          import re
+
+          output = Path("pages-site")
+          output.mkdir()
+          seen = set()
+          for line in Path(".github/pages.sha256").read_text().splitlines():
+              digest, name = line.split("  ", 1)
+              path = Path(name)
+              if (not re.fullmatch(r"[a-zA-Z0-9_./-]+", name) or path.is_absolute()
+                      or path.as_posix() != name or ".." in path.parts or name in seen):
+                  raise ValueError(f"Unexpected Pages path: {name}")
+              seen.add(name)
+              source = path if path.parts[0] == "replay" else Path("demo") / path
+              if not source.is_file() or source.resolve() != source.absolute():
+                  raise ValueError(f"Invalid source: {source}")
+              data = source.read_bytes()
+              if hashlib.sha256(data).hexdigest() != digest:
+                  raise ValueError(f"SHA-256 mismatch: {source}")
+              target = output / path
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(data)
+
+          if len(seen) != 48 or sum(name.startswith("replay/") for name in seen) != 13:
+              raise ValueError("Expected 35 demo files and 13 DriveScope files")
+          PY
+          test -f pages-site/index.html
+          test -f pages-site/replay/index.html
+          (cd pages-site && sha256sum --strict --check ../.github/pages.sha256)
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
       - name: Upload static demo artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: demo
+          path: pages-site
 
       - name: Deploy to GitHub Pages
         id: deployment
