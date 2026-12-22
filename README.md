@@ -2,7 +2,7 @@
 
 **실제 도로 이미지로 파인튜닝하면 어떤 객체를 더 찾고, 어떤 실수가 늘어날까?** COCO 사전 학습 모델과 BDD100K로 파인튜닝한 세 모델을 같은 이미지에서 평가했습니다. 이어서 카메라 인지 결과를 차량 제어에 연결하고 CARLA에서 제동 명령이 실제로 적용되는 시점까지 확인했습니다.
 
-**[공개 시연 사이트](https://cocopo11.github.io/cctv-intrusion-detection/)** · **[주행 리플레이](https://cocopo11.github.io/cctv-intrusion-detection/replay/#trace)** · [모델 비교](#독립-시험-결과) · [오류 분석](#클래스별-오류-분석) · [CARLA 적용](#carla-주행-검증) · [로컬 실행](#로컬-실행)
+**[공개 시연 사이트](https://cocopo11.github.io/drivescope-yolo11n/)** · **[주행 리플레이](https://cocopo11.github.io/drivescope-yolo11n/replay/#trace)** · [모델 비교](#독립-시험-결과) · [오류 분석](#클래스별-오류-분석) · [CARLA 적용](#carla-주행-검증) · [로컬 실행](#로컬-실행)
 
 | 독립 시험 1,000장 | YOLO11n COCO | YOLO11n v4 | 변화 |
 |---|---:|---:|---:|
@@ -113,18 +113,18 @@ v4와 v3의 mAP50–95 차이는 +1.16%p였습니다. 같은 이미지를 쌍으
 
 | CARLA 녹화 | 순항 설정 | 실측 거리 | 영상 길이 | 주요 장면 | 해당 회차의 판정 |
 |---|---:|---:|---:|---|---|
-| [복합 곡선 · 기본 시연](https://cocopo11.github.io/cctv-intrusion-detection/replay/#trace) | 10 km/h | 399.88 m | 152.55초 | 38.15초 좌측, 63.80초 우측, 94.35초 좌측 | 최종 3연속 통과 중 첫 회차 |
-| [S자 차로 유지](https://cocopo11.github.io/cctv-intrusion-detection/replay/?drive=C4-10#trace) | 10 km/h | 399.88 m | 152.10초 | 38.60초 좌측, 70.70초 조향 전환, 72.90초 우측 | 개발 시험 기능·실시간 통과 |
-| [장거리 복합 주행](https://cocopo11.github.io/cctv-intrusion-detection/replay/?drive=C5-15-R1#trace) | 15 km/h | 599.88 m | 152.30초 | 40.75초 좌측, 65.70초 우측, 95.40초 좌측 | 개발 재시험 완주, 별도 최종 평가 미통과 |
-| [선행차 감속과 재추종](https://cocopo11.github.io/cctv-intrusion-detection/replay/?drive=A2#trace) | 5 km/h | 11.46 m | 15.00초 | 5.10초 첫 제동 명령, 5.15초 적용 | 기능 통과, 실시간 미달 |
+| [복합 곡선 · 기본 시연](https://cocopo11.github.io/drivescope-yolo11n/replay/#trace) | 10 km/h | 399.88 m | 152.55초 | 38.15초 좌측, 63.80초 우측, 94.35초 좌측 | 최종 3연속 통과 중 첫 회차 |
+| [S자 차로 유지](https://cocopo11.github.io/drivescope-yolo11n/replay/?drive=C4-10#trace) | 10 km/h | 399.88 m | 152.10초 | 38.60초 좌측, 70.70초 조향 전환, 72.90초 우측 | 개발 시험 기능·실시간 통과 |
+| [장거리 복합 주행](https://cocopo11.github.io/drivescope-yolo11n/replay/?drive=C5-15-R1#trace) | 15 km/h | 599.88 m | 152.30초 | 40.75초 좌측, 65.70초 우측, 95.40초 좌측 | 개발 재시험 완주, 별도 최종 평가 미통과 |
+| [선행차 감속과 재추종](https://cocopo11.github.io/drivescope-yolo11n/replay/?drive=A2#trace) | 5 km/h | 11.46 m | 15.00초 | 5.10초 첫 제동 명령, 5.15초 적용 | 기능 통과, 실시간 미달 |
 
 영상에 표시된 차선과 경로는 카메라 관측에서 계산했습니다. 이동·잔여 거리와 차간거리는 주행 중의 추정값입니다. **GT 사후 평가**를 열면 독립적으로 측정한 주행 궤적과 횡오차를 확인할 수 있습니다. 곡선 진입 시점은 기준 차로에서, 조향 전환은 실제 적용값에서 찾았습니다.
 
 ### 선행차 감속과 재추종
 
-[![A2 선행차 추종 녹화에서 첫 제동 명령과 속도 그래프](docs/images/drivescope-a2.png)](https://cocopo11.github.io/cctv-intrusion-detection/replay/?drive=A2#trace)
+[![A2 선행차 추종 녹화에서 첫 제동 명령과 속도 그래프](docs/images/drivescope-a2.png)](https://cocopo11.github.io/drivescope-yolo11n/replay/?drive=A2#trace)
 
-[15초 주행 리플레이](https://cocopo11.github.io/cctv-intrusion-detection/replay/?drive=A2#trace)에서 **첫 제동 명령**을 선택한 뒤 **다음 프레임**을 누르면 명령과 적용값의 차이를 확인할 수 있습니다.
+[15초 주행 리플레이](https://cocopo11.github.io/drivescope-yolo11n/replay/?drive=A2#trace)에서 **첫 제동 명령**을 선택한 뒤 **다음 프레임**을 누르면 명령과 적용값의 차이를 확인할 수 있습니다.
 
 | 경과 시간 | 센서 프레임 | 관측 |
 |---|---:|---|
@@ -183,4 +183,4 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory replay
 
 [CARLA 1.0](https://carla.org/2026/11/17/release-1.0/)에서 A2는 Town10HD_Opt 맵에서, 곡선 주행 세 편은 직접 설계한 OpenDRIVE 도로를 생성한 OpenDriveMap에서 녹화했습니다. 네 회차의 차량은 vehicle.tesla.model3입니다. 영상과 대표 화면에는 인지 결과와 제어 정보를 덧붙였습니다. Computer Vision Center (CVC), Universitat Autònoma de Barcelona (UAB) 및 CARLA 기여자에게 출처를 밝힙니다. [CARLA 전용 에셋](https://github.com/carla-simulator/carla/blob/3ea166118d2c3c094b13b15c5b7a66a9a279998d/README.md)은 CC BY로 표시되며 제3자 콘텐츠의 권리는 각 제공자에게 있습니다. 영상과 화면에는 저장소 코드 라이선스가 일괄 적용되지 않습니다.
 
-[영상 크레딧과 이용 조건](https://cocopo11.github.io/cctv-intrusion-detection/replay/#credits) · [Unreal Engine 이용약관](https://www.unrealengine.com/eula/unrealengine) · [Epic 콘텐츠 이용약관](https://www.unrealengine.com/eula/content)
+[영상 크레딧과 이용 조건](https://cocopo11.github.io/drivescope-yolo11n/replay/#credits) · [Unreal Engine 이용약관](https://www.unrealengine.com/eula/unrealengine) · [Epic 콘텐츠 이용약관](https://www.unrealengine.com/eula/content)
