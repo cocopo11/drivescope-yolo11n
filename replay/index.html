@@ -4,37 +4,143 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101f33">
-  <meta name="description" content="선행차 감속과 재추종 15초의 제어 기록과 YOLO11n 모델 비교, CARLA 폐루프 실험 결과를 확인하세요.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; media-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>DriveScope · CARLA 주행 리플레이</title>
+  <meta name="description" content="BDD100K 독립 시험 1,000장에서 YOLO11n 기본 모델과 파인튜닝 모델을 비교하고 CARLA 주행 기록을 탐색하세요.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>DriveScope · YOLO11n 도로 객체 검출과 CARLA 주행</title>
   <link rel="icon" href="./mark.svg">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=portfolio">
+  <script defer src="./study.js"></script>
   <script defer src="./measurements.js"></script>
-  <script defer src="./app.js?v=2"></script>
+  <link rel="stylesheet" href="./replay.css">
+  <script type="module" src="./app.js?v=portfolio"></script>
 </head>
-<body>
+<body id="top">
 <header><div class="wrap bar">
-  <a class="brand" href="#trace"><img src="./mark.svg" width="34" height="34" alt="">DriveScope</a>
-  <nav aria-label="실험 결과"><a href="#trace">주행 리플레이</a><a href="#trials">폐루프 주행</a><a href="#vision">모델 비교</a></nav>
+  <a class="brand" href="#top"><img src="./mark.svg" width="34" height="34" alt="">DriveScope</a>
+  <nav aria-label="실험 결과"><a href="#vision">모델 비교</a><a href="#analysis">결과 분석</a><a href="#trace">주행 리플레이</a><a href="#trials">주행 결과</a></nav>
 </div></header>
 <main class="wrap">
-  <section id="trace" aria-labelledby="case">
-    <div class="hero">
-      <h1 id="case"><span>A2</span> 선행차 감속과 재추종</h1>
-      <span class="source">CARLA 녹화 · 15초 · 20 FPS</span>
-      <div class="outcome"><span class="pass">기능 통과</span><span class="warn">실시간 미달</span>
-        <span>제어 주기 p95 <b>56.48 ms</b></span></div>
+  <section id="vision" aria-labelledby="model-title">
+    <div class="intro">
+      <div class="pitch">
+        <div class="eyebrow">BDD100K &nbsp; / &nbsp; 독립 시험 1,000장</div>
+        <h1 id="model-title">YOLO11n 도로 객체 검출</h1>
+        <p>BDD100K 도로 이미지 30,000장으로 파인튜닝한 v4와 COCO 기본 모델을 포함해 네 모델의 6개 클래스 검출 성능을 비교했습니다.</p>
+        <div class="scoreline"><b>15.79%</b> <span aria-label="에서">→</span> <b>27.78%</b></div>
+        <div class="gain">mAP50–95 <strong>+11.99%p</strong> <span>COCO 대비 v4</span></div>
+        <div class="paths"><a class="primary" href="#analysis">결과 분석 보기 <span aria-hidden="true">↓</span></a>
+          <a href="#trace"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1v14l12-7z"/></svg>CARLA 리플레이</a>
+        </div>
+      </div>
+      <div id="comparison" hidden>
+        <div class="chart-top"><strong>모델별 성능</strong><span>test_v4 · 단위 %</span></div>
+        <div class="choices" role="group" aria-label="비교 지표">
+          <button data-column="3" aria-pressed="true">mAP50–95</button>
+          <button data-column="5" aria-pressed="false">재현율</button>
+          <button data-column="6" aria-pressed="false">Micro F1</button>
+        </div>
+        <div id="bars" aria-live="polite" aria-atomic="true"></div>
+        <div class="chart-foot"><span>모델 / 추가 학습 이미지 수</span><span id="scale"></span></div>
+      </div>
     </div>
+    <div class="findings" aria-label="COCO 대비 v4">
+      <div><span>재현율</span><b>28.73% → 53.06%</b></div>
+      <div><span>Micro F1</span><b>43.37% → 66.82%</b></div>
+      <div><span>미탐 감소</span><b>3,035건</b></div>
+      <div><span>오탐 증가</span><b>247건</b></div>
+    </div>
+    <details id="scores">
+      <summary>네 모델의 전체 점수와 평가 조건</summary>
+      <div class="table-card" tabindex="0" role="region" aria-label="독립 시험 결과 표">
+        <table id="test-metrics">
+          <thead><tr><th>YOLO11n</th><th>추가 학습</th><th>mAP50</th><th>mAP50–95</th><th>정밀도</th><th>재현율</th><th>Micro F1</th><th>미탐</th><th>오탐</th></tr></thead>
+          <tbody>
+            <tr><th>COCO</th><td>없음</td><td>27.32%</td><td>15.79%</td><td>88.41%</td><td>28.73%</td><td>43.37%</td><td>8,891</td><td>470</td></tr>
+            <tr><th>v2</th><td>5,000장</td><td>40.87%</td><td>23.91%</td><td>87.41%</td><td>50.41%</td><td>63.95%</td><td>6,186</td><td>906</td></tr>
+            <tr><th>v3</th><td>20,000장</td><td>45.97%</td><td>26.62%</td><td>89.25%</td><td>52.58%</td><td>66.17%</td><td>5,916</td><td>790</td></tr>
+            <tr><th>v4</th><td>30,000장</td><td>47.50%</td><td>27.78%</td><td>90.23%</td><td>53.06%</td><td>66.82%</td><td>5,856</td><td>717</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>BDD100K 2018 통합 라벨에서 구성한 test_v4의 정답 객체 12,475개입니다. 입력 640, 배치 16, 최대 검출 300개로 통일했습니다. AP는 신뢰도 0.001, NMS IoU 0.60에서 측정했습니다. 정밀도·재현율·F1은 신뢰도 0.40, NMS와 매칭 IoU 0.50에서 여섯 클래스의 정탐·오탐·미탐을 합산한 Micro 지표입니다.</p>
+    </details>
+  </section>
+
+  <section id="analysis" aria-labelledby="analysis-title">
+    <div class="eyebrow">실험 분석</div>
+    <h2 id="analysis-title">검출 성능과 오류 분석</h2>
+    <div class="study">
+      <div>
+        <div class="topics" role="group" aria-label="분석 그래프 선택" hidden>
+          <button aria-pressed="true" aria-controls="models">모델 비교</button>
+          <button aria-pressed="false" aria-controls="classes">클래스별 성능</button>
+          <button aria-pressed="false" aria-controls="errors">오류 분석</button>
+          <button aria-pressed="false" aria-controls="compute">FP32 · FP16</button>
+        </div>
+        <div class="insights" aria-live="polite">
+          <div id="models">
+            <h3>v4가 놓친 객체는 5,856개</h3>
+            <p>COCO가 놓친 8,891개보다 3,035개 줄었습니다. 감소분의 92.5%가 자동차입니다.</p>
+            <p>v4의 mAP50–95는 v3보다 1.16%p 높았습니다. 학습 이미지의 구성과 가중치 업데이트 횟수도 달라져 이미지 수만의 효과를 분리하기 어렵습니다.</p>
+          </div>
+          <div id="classes">
+            <h3>소형 보행자 재현율 6.17%</h3>
+            <p>v4가 찾은 보행자는 1,179명 중 391명입니다. 원본 이미지에서 박스 면적이 1,024픽셀² 미만인 보행자는 551명 중 34명만 찾았습니다.</p>
+            <p>자동차가 정답의 85.1%를 차지합니다. 오토바이는 정답이 20개여서 한 건에 재현율이 5%p 바뀝니다.</p>
+          </div>
+          <div id="errors">
+            <h3>오탐은 470건에서 717건으로</h3>
+            <p>COCO에서 v4로 바꾸면 자동차 오탐이 261건에서 587건으로 늘고, 트럭 오탐은 123건에서 56건으로 줄었습니다.</p>
+            <p>정탐이 3,584건에서 6,619건으로 늘어 전체 정밀도는 88.41%에서 90.23%로 올랐습니다.</p>
+          </div>
+          <div id="compute">
+            <h3>FP16에서 줄어든 메모리와 처리량</h3>
+            <p>PyTorch 최대 GPU 할당량은 182.60 → 59.90 MiB로 약 67.2% 줄었습니다. 인지 처리량은 v3에서 70.71 → 65.52 FPS(−7.34%), v4에서 71.30 → 62.49 FPS(−12.35%)로 낮아졌습니다.</p>
+            <p>정확도는 별도 검증셋 1,000장 기준입니다. 처리량은 RTX 5090에서 CARLA 녹화 928프레임을 4회씩 처리한 값으로 센서 전송과 제어는 제외했습니다.</p>
+          </div>
+        </div>
+      </div>
+      <div class="pair charts">
+        <a href="./assets/model_comparison.png"><img src="./assets/model_comparison.png" width="1920" height="1080" alt="독립 시험 1,000장 · COCO와 v2, v3, v4의 검출 지표"></a>
+        <a href="./assets/class_comparison.png"><img src="./assets/class_comparison.png" width="1920" height="1080" alt="클래스별 재현율과 미탐 수"></a>
+        <a href="./assets/error_analysis.png"><img src="./assets/error_analysis.png" width="1920" height="1080" alt="독립 시험의 모델별 미탐과 오탐"></a>
+        <a href="./assets/accuracy_speed.png"><img src="./assets/accuracy_speed.png" width="1920" height="1080" alt="FP32와 FP16의 검증 정확도 및 녹화 인지 성능"></a>
+        <span>그래프를 선택하면 크게 볼 수 있습니다.</span>
+      </div>
+    </div>
+    <details>
+      <summary>학습 과정과 주행 모델 선택 근거</summary>
+      <p>v4는 COCO 사전 학습 가중치에서 시작해 3만 장으로 50 epoch 학습했습니다. 검증 mAP50–95가 가장 높았던 49번째 epoch를 선택했습니다.</p>
+      <p>FP32 녹화 실험에서 3프레임 이하로 관측된 추적 ID 비율은 v3 7/32개(21.88%), v4 12/29개(41.38%)였습니다. 증가폭이 사전에 정한 5%p를 넘어 주행에는 v3 FP32를 유지했습니다. 추적 정답이 없어 이 비율만으로 오류율을 판단할 수 없습니다.</p>
+      <div class="pair training">
+        <a href="./assets/training_curves.png"><img loading="lazy" src="./assets/training_curves.png" width="1920" height="1080" alt="v4 학습 손실과 검증 지표"></a>
+      </div>
+    </details>
+  </section>
+
+  <section id="trace" aria-labelledby="trace-title">
+    <div class="eyebrow">CARLA 시뮬레이션 · YOLO11n v3 FP32 + ByteTrack</div>
+    <h2 id="trace-title">카메라 기반 주행 리플레이</h2>
+    <p class="guide">시나리오별 목표 속도와 실제 이동 거리를 비교하고 곡선 진입과 제동 시점으로 이동해 보세요. 녹화 영상과 당시의 측정값을 함께 재생합니다.</p>
+    <div id="picker" role="group" aria-label="시나리오 선택"></div>
+    <div class="hero">
+      <h3 id="case">주행 리플레이</h3>
+      <span class="source" id="source">녹화 목록을 불러오는 중입니다.</span>
+      <div class="outcome"><span id="result"></span><span id="realtime"></span><span><span id="definition">주기</span> p95 <b id="cycle"></b></span></div>
+    </div>
+    <p id="verdict" role="status"></p>
     <div class="board" id="board" hidden>
       <div class="camera" id="camera">
-        <video id="drive" data-src="./drive.mp4" muted playsinline preload="auto" width="1280" height="720" aria-hidden="true"></video>
-        <canvas id="lens" width="1280" height="720" role="img"
-          aria-label="CARLA A2 전방 카메라 녹화와 선행차 인식, 차로 및 제어 정보"></canvas>
-        <button id="start" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>주행 영상 재생</button>
-        <p id="notice" role="status">전방 카메라 영상을 불러오는 중입니다.</p>
+        <canvas id="lens" width="800" height="450" role="img" aria-label="전방 카메라 녹화"></canvas>
+        <div id="launch" hidden>
+          <button id="highlight" hidden>핵심 구간 보기</button>
+          <button id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>전체 재생</button>
+        </div>
+        <p id="notice" role="status">녹화 영상을 불러오는 중입니다.</p>
+        <button id="retry" hidden>다시 불러오기</button>
       </div>
       <div class="transport" role="group" aria-label="녹화 재생과 시점 이동">
-        <div class="scrub"><input id="sample" type="range" aria-label="관측 시점" min="0" max="299" step="1" value="0" disabled></div>
+        <div class="scrub"><input id="sample" type="range" aria-label="관측 시점" min="0" max="0" step="1" value="0" disabled></div>
         <button id="play" type="button" title="재생 (Space)" aria-label="재생" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18l14-9Z"/><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>
         </button>
@@ -47,86 +153,156 @@
         <button type="button" id="next" title="다음 프레임 (→)" aria-label="다음 프레임" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2v14h-2zM5 5l11 7-11 7Z"/></svg>
         </button>
-        <div class="clock"><span id="time"></span><span class="duration"> / 15.00초</span></div>
+        <div class="clock"><span id="time"></span><span class="duration"></span></div>
         <span id="frame"></span>
         <select id="rate" aria-label="재생 속도" disabled>
           <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option>
-          <option value="1.5">1.5×</option><option value="2">2×</option>
+          <option value="1.5">1.5×</option><option value="2">2×</option><option value="4">4×</option>
         </select>
         <button type="button" id="full" title="전체화면 (F)" aria-label="전체화면">
           <svg viewBox="0 0 24 24" class="stroke" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
         </button>
       </div>
       <aside aria-label="선택한 시점의 차량 상태">
-        <div class="identify"><h2>차량 상태 <small id="mobile-frame" aria-hidden="true"></small></h2><span id="mode"></span></div>
+        <div class="identify"><h2>차량 상태 <small id="mobile-frame"></small></h2><span id="mode"></span></div>
         <dl id="stats">
           <div><dt>현재 속도</dt><dd id="speed"></dd></div>
           <div><dt>목표 속도</dt><dd id="target"></dd></div>
-          <div class="distance"><dt>추정 차간거리</dt><dd id="gap"></dd></div>
-          <div><dt>제동 명령</dt><dd id="demand"></dd></div>
-          <div><dt>제동 적용값</dt><dd id="applied"></dd></div>
+          <div class="distance"><dt id="gap-title">추정 차간거리</dt><dd id="gap"></dd></div>
+          <div><dt>이동 거리 추정</dt><dd id="travel"></dd></div>
+          <div><dt>남은 거리 추정</dt><dd id="remain"></dd></div>
         </dl>
+        <div id="inputs">
+          <div><b>차량 제어</b><span>명령</span><span>적용값</span></div>
+          <div><span>가속</span><b id="gas"></b><span id="gas-applied"></span></div>
+          <div><span>제동</span><b id="demand"></b><span id="applied"></span></div>
+          <div><span>조향</span><b id="steer"></b><span id="steer-applied"></span></div>
+        </div>
         <div class="note"><strong id="event"></strong><p id="explanation"></p></div>
       </aside>
-      <div class="events" id="events" role="group" aria-label="주요 이벤트로 이동"></div>
+      <div class="events" id="events" role="group" aria-label="주요 장면으로 이동"></div>
       <div class="plot">
         <div>
           <div class="legend"><b>속도 <small>km/h</small></b><span>현재 <i id="v-now"></i></span><span class="goal">목표 <i id="v-target"></i></span></div>
           <svg id="velocity" aria-label="자차 현재 속도와 목표 속도" role="img"></svg>
         </div>
         <div>
-          <div class="legend"><b>제동 명령 <small>%</small></b><span class="brake">입력 비율 <i id="v-brake"></i></span></div>
-          <svg id="commands" aria-label="프레임별 제동 명령의 비율" role="img"></svg>
+          <div class="legend"><select id="signal" aria-label="제어 그래프"><option value="steer">조향 명령</option><option value="brake">제동 명령</option></select><span class="brake">명령 <i id="v-control"></i></span></div>
+          <svg id="commands" aria-label="제어 명령" role="img"></svg>
         </div>
       </div>
     </div>
-    <noscript>JavaScript를 켜면 녹화 영상과 제어 기록을 탐색할 수 있습니다.</noscript>
-    <p class="caption">그래프를 누르거나 타임라인을 움직여 0.05초 단위로 관측을 살펴보세요. 5.10초에 보낸 첫 제동 명령은 <button type="button" id="applied-event" hidden>5.15초에 처음 적용</button><noscript>5.15초에 처음 적용</noscript>됐습니다. 차간거리는 카메라 추정값입니다.</p>
-    <p class="caption">시뮬레이션 녹화는 20 FPS로 재생되며 당시 처리량은 26.30 FPS였습니다. 상자와 ID, 차선, 주행 영역 및 경로는 녹화 당시 인지·계획 결과입니다.</p>
+    <noscript>JavaScript를 켜면 녹화와 제어 기록을 탐색할 수 있습니다.</noscript>
+    <div id="details" hidden>
+      <div class="examine">
+        <div><b id="model"></b><span id="performance"></span></div>
+        <button id="gt-toggle" aria-expanded="false" aria-controls="evaluation">GT 사후 평가 보기</button>
+      </div>
+      <div id="evaluation" hidden>
+        <div class="gt-head"><strong>GT · 사후 평가 전용</strong>차량을 제어할 때 사용하지 않은 시뮬레이터 측정값입니다.</div>
+        <div class="metrics" id="metrics"></div>
+        <div class="plot">
+          <div><div class="legend"><b>전체 경로</b><span class="ref">기준 차로</span><span>실제 궤적</span><span class="now">현재 위치</span></div>
+            <svg id="route" role="img" aria-label="차로 중심선과 실제 이동 경로, 현재 위치"></svg>
+          </div>
+          <div><div class="legend"><b>횡방향 오차 <small>m</small></b><span id="lateral-value"></span></div>
+            <svg id="lateral" aria-label="차로 중심 기준 횡방향 오차" role="img"></svg>
+          </div>
+        </div>
+        <p id="gt-now"></p>
+      </div>
+      <details id="record">
+        <summary>기록 출처와 화면 읽는 법</summary>
+        <p id="origin"></p><p id="context"></p>
+        <p>영상에는 녹화 당시의 차선과 계획 경로가 표시됩니다. 곡선 주행의 노란 선과 원은 경로와 조향 주시점입니다. 선행차 추종 영상에는 검출 박스와 추적 ID, 카메라로 추정한 차간거리가 표시됩니다. 곡선 진입 시점과 선행차 감속 시점은 주행 후 정답 기록에서 확인했습니다.</p>
+        <p>이동·잔여 거리는 제어기 추정값입니다. 명령은 해당 관측에서 전송한 값이고 적용값은 현재 차량에서 읽은 값입니다. 조향은 양수가 오른쪽인 정규화 값입니다. 도착한 마지막 관측에는 새 명령이 없습니다.</p>
+        <p id="sensor"></p>
+        <p>그래프나 타임라인을 누르면 해당 시점으로 이동합니다. 좌우 화살표로 한 프레임씩 이동하고, 스페이스로 재생하거나 멈출 수 있습니다. F로 화면을 확대합니다.</p>
+      </details>
+    </div>
   </section>
-
   <section id="trials" aria-labelledby="drive-title">
-    <div class="eyebrow">차량 제어 검증</div>
-    <h2 id="drive-title">목적지에 도착해도 지연 기준을 넘길 수 있습니다</h2>
-    <p>기존 두 모델의 저속 직선 주행 16회 중 기능 통과는 9회, 실시간까지 통과한 주행은 0회였습니다. 아래는 별도 진단과 기존 비교에서 기능을 통과한 v3 FP32 기록을 한 회씩 골랐습니다.</p>
+    <div class="eyebrow">CARLA · YOLO11n v3 FP32 + ByteTrack</div>
+    <h2 id="drive-title">복합 경로 400 m에서 최종 3회 연속 통과</h2>
+    <p>전방 카메라로 차로와 객체를 인식하고, 매 프레임 조향과 속도를 제어했습니다. 시뮬레이터의 정답 위치는 독립 안전 감시와 사후 평가에만 썼습니다. v4의 검출 성능 향상이 주행 성능을 높이는지는 확인하지 않았습니다.</p>
     <div class="table-card">
       <table>
-        <thead><tr><th>시나리오</th><th>처리 FPS</th><th>주기 p95 <small>ms</small></th><th>명령 p95 <small>ms</small></th></tr></thead>
+        <thead><tr><th>복합 경로 · 생성 시험로</th><th>시험 구분</th><th>결과</th></tr></thead>
         <tbody>
-          <tr><th>A2 <span>감속·재추종</span></th><td>26.30</td><td>56.48</td><td>55.70</td></tr>
-          <tr><th>A1 <span>선행차 추종</span></th><td>26.07</td><td>56.73</td><td>56.00</td></tr>
-          <tr><th>A0 <span>직선 주행·정지</span></th><td>26.05</td><td>55.68</td><td>55.33</td></tr>
-          <tr><th>A3 <span>정차 차량 접근 · 이전 비교</span></th><td>23.81</td><td>68.34</td><td>68.10</td></tr>
+          <tr><th>10 km/h <span>400 m</span></th><td>최종</td><td>3/3 연속 통과</td></tr>
+          <tr><th>15 km/h <span>600 m</span></th><td>개발 재시험</td><td>599.88 m 완주</td></tr>
+          <tr><th>15 km/h <span>600 m</span></th><td>최종 재검증 R1</td><td>0/1 미통과</td></tr>
         </tbody>
       </table>
-      <p>실시간 기준은 20 FPS 이상, 제어 주기와 명령 반환 p95 각각 50 ms 이하, 200 ms 초과 명령 0건입니다. 처리 FPS는 폐루프 실행 당시의 벽시계 기준입니다.</p>
+      <p>OpenDriveMap 생성 시험로의 복합 경로 결과입니다. S자 개발 시험과 Town10HD_Opt의 선행차 추종은 별도 조건입니다.</p>
     </div>
-    <div class="failure"><h3>후속 A3는 안전 중단됐습니다</h3>
-      <p>위 표의 A3와 별개인 후속 진단에서 RGB 수신이 206.47 ms 걸려 새 명령을 보내지 못했습니다. 당시 속도는 0 m/s, 시뮬레이터 기준 간격은 2.236 m였습니다. 이후 복구 21틱에서 정지 상태를 확인했습니다.</p>
+    <div class="failure">
+      <h3>15 km/h 최종 시험은 581.73 m에서 중단했습니다</h3>
+      <p>차량 후보의 지면 위치를 확인할 수 없어 안전 정지했습니다. 첫 회차에서 연속 통과 조건을 충족하지 못해 나머지 두 회차는 실행하지 않았습니다.</p>
     </div>
-    <div class="pair">
-      <a href="./assets/closed_loop.png"><img src="./assets/closed_loop.png" alt="선별한 폐루프 주행의 제어 주기와 명령 반환 지연" width="1920" height="1080"></a>
-      <a href="./assets/latency_distribution.png"><img src="./assets/latency_distribution.png" alt="지연 분포와 후속 진단의 시간 초과" width="1920" height="1080"></a>
-    </div>
+    <details>
+      <summary>직선·곡선별 개발 시험과 복합 경로 대표 기록</summary>
+      <p>생성 시험로에서 10 km/h·400 m로 주행한 대표 회차입니다. 처리량은 실제 경과 시간 기준이며 주기는 연속 제어 명령의 반환 시점 간격입니다.</p>
+      <div class="table-card">
+        <table>
+          <thead><tr><th>경로</th><th>구분</th><th>처리 FPS</th><th>주기 p95 <small>ms</small></th></tr></thead>
+          <tbody>
+            <tr><th>복합 곡선</th><td>최종 1회차</td><td>44.32</td><td>28.15</td></tr>
+            <tr><th>직선</th><td>개발</td><td>41.95</td><td>29.53</td></tr>
+            <tr><th>좌측 곡선</th><td>개발</td><td>44.30</td><td>28.51</td></tr>
+            <tr><th>우측 곡선</th><td>개발</td><td>42.71</td><td>29.46</td></tr>
+            <tr><th>S자 곡선</th><td>개발</td><td>41.61</td><td>30.04</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+    <details>
+      <summary>기존 저속 직선 주행의 처리량과 지연 분석</summary>
+      <p>v3와 v4의 저속 직선 주행 16회 중 기능 통과는 9회, 실시간까지 통과한 주행은 0회였습니다. 아래는 별도 진단과 기존 비교에서 기능을 통과한 v3 FP32 기록을 한 회씩 골랐습니다.</p>
+      <div class="table-card">
+        <table>
+          <thead><tr><th>시나리오</th><th>처리 FPS</th><th>주기 p95 <small>ms</small></th><th>명령 p95 <small>ms</small></th></tr></thead>
+          <tbody>
+            <tr><th>A2 <span>감속·재추종</span></th><td>26.30</td><td>56.48</td><td>55.70</td></tr>
+            <tr><th>A1 <span>선행차 추종</span></th><td>26.07</td><td>56.73</td><td>56.00</td></tr>
+            <tr><th>A0 <span>직선 주행·정지</span></th><td>26.05</td><td>55.68</td><td>55.33</td></tr>
+            <tr><th>A3 <span>정차 차량 접근 · 이전 비교</span></th><td>23.81</td><td>68.34</td><td>68.10</td></tr>
+          </tbody>
+        </table>
+        <p>실시간 기준은 20 FPS 이상, 제어 주기와 명령 반환 p95 각각 50 ms 이하, 200 ms 초과 명령 0건입니다. 주기는 연속 제어 명령 반환 간격이고, 처리 FPS는 폐루프 실행 당시의 벽시계 기준입니다.</p>
+      </div>
+      <div class="failure"><h3>후속 A3는 안전 중단됐습니다</h3>
+        <p>위 표의 A3와 별개인 후속 진단에서 RGB 수신이 206.47 ms 걸려 새 명령을 보내지 못했습니다. 당시 속도는 0 m/s, 시뮬레이터 기준 간격은 2.236 m였습니다. 이후 복구 21틱에서 정지 상태를 확인했습니다.</p>
+      </div>
+      <div class="pair">
+        <a href="./assets/closed_loop.png"><img loading="lazy" src="./assets/closed_loop.png" alt="선별한 폐루프 주행의 제어 주기와 명령 반환 지연" width="1920" height="1080"></a>
+        <a href="./assets/latency_distribution.png"><img loading="lazy" src="./assets/latency_distribution.png" alt="지연 분포와 후속 진단의 시간 초과" width="1920" height="1080"></a>
+      </div>
+    </details>
   </section>
 
-  <section id="vision" aria-labelledby="model-title">
-    <div class="eyebrow">실제 도로 이미지와 오프라인 인지</div>
-    <h2 id="model-title">검출 성능은 v4가 높았고, 주행에는 v3를 유지했습니다</h2>
-    <p>BDD100K 기반 독립 시험 1,000장에서 mAP50-95는 v3 26.62%, v4 27.78%였습니다. 같은 전방 영상 928프레임에서 3프레임 이하로 관측된 ID 비율은 21.88%에서 41.38%로 늘었습니다. 추적 정답은 없으며 실제 제어 악화를 입증한 수치는 아닙니다.</p>
-    <div class="pair">
-      <a href="./assets/model_comparison.png"><img src="./assets/model_comparison.png" alt="COCO 원본과 v2, v3, v4의 독립 시험 성능" width="1920" height="1080"></a>
-      <a href="./assets/class_comparison.png"><img src="./assets/class_comparison.png" alt="6개 클래스별 AP와 재현율" width="1920" height="1080"></a>
-      <a href="./assets/training_curves.png"><img src="./assets/training_curves.png" alt="학습 손실과 검증 결과" width="1920" height="1080"></a>
-      <a href="./assets/accuracy_speed.png"><img src="./assets/accuracy_speed.png" alt="FP32와 FP16의 정확도 및 오프라인 처리량" width="1920" height="1080"></a>
+  <section id="system" aria-labelledby="system-title">
+    <div class="eyebrow">시스템 구조</div>
+    <h2 id="system-title">전방 카메라에서 제동과 조향까지</h2>
+    <div class="pair pipeline">
+        <a href="./assets/architecture.png"><img loading="lazy" src="./assets/architecture.png" width="1920" height="1080" alt="카메라 인지와 판단, 차량 제어 및 독립 평가 구조"></a>
+      <div>
+        <h3>객체를 연결하고 거리를 추정합니다</h3>
+        <p>YOLO11n으로 검출한 차량을 ByteTrack으로 연결합니다. 차로 경계, 박스 하단과 고정 카메라 보정값을 이용해 진행 차로의 선행차와 간격을 추정합니다.</p>
+        <h3>관측한 경로를 따라 차량을 제어합니다</h3>
+        <p>곡선에서는 차선 관측점을 지면에 투영해 중심 경로를 구하고, 전방 주시점에 맞춰 조향합니다. 프레임마다 목표 속도와 제동 명령을 기록하고 다음 관측의 적용값을 확인했습니다.</p>
+      </div>
     </div>
-    <p class="caption">그림을 선택하면 크게 볼 수 있습니다. 오프라인 처리량은 센서 전송과 제어를 포함하지 않습니다.</p>
-    <a class="structure" href="./assets/architecture.png">전방 카메라부터 차량 제어까지 시스템 구조 보기 ↗</a>
+    <details open>
+      <summary>검증 범위와 남은 한계</summary>
+      <p>실제 도로 이미지는 객체 검출 평가에 사용했습니다. 차량 제어는 CARLA 안에서만 시험했습니다. 소형·야간 보행자의 미탐, 단안 거리 추정 오차, 센서 지연이 남아 있어 실차 주행 안전성을 판단할 수 없습니다.</p>
+    </details>
   </section>
   <details id="credits">
-    <summary>녹화 출처와 이용 조건</summary>
+    <summary>데이터·모델·녹화 출처와 이용 조건</summary>
+    <p>학습과 검출 평가에는 <a href="https://github.com/bdd100k/bdd100k/blob/master/doc/source/license.rst">BDD100K</a> 도로 데이터와 <a href="https://www.ultralytics.com/license">Ultralytics YOLO11n</a>을 사용했습니다. 도로 데이터는 집계 결과만 표시합니다.</p>
     <p><a href="https://carla.org/2026/11/17/release-1.0/">CARLA 1.0</a> · Computer Vision Center (CVC), Universitat Autònoma de Barcelona (UAB) 및 CARLA 기여자.
-    Town10HD_Opt 맵과 vehicle.tesla.model3를 사용한 A2 녹화에 인지 결과와 제어 정보를 덧붙였습니다.
+    A2는 Town10HD_Opt 설치 맵에서, S자와 두 복합 곡선 주행은 직접 설계한 OpenDRIVE 도로를 CARLA에서 생성한 OpenDriveMap에서 녹화했습니다. 네 편 모두 vehicle.tesla.model3를 사용하고 인지 결과와 제어 정보를 덧붙였습니다.
     <a href="https://github.com/carla-simulator/carla/blob/3ea166118d2c3c094b13b15c5b7a66a9a279998d/README.md">CARLA 전용 에셋</a>은 <a href="https://creativecommons.org/share-your-work/cclicenses/">CC BY</a>로 표시됩니다. 제3자 콘텐츠와 표장에는 각 권리자의 조건이 적용됩니다.</p>
     <p>DriveScope uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
     Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.</p>
@@ -134,8 +310,8 @@
   </details>
 </main>
 <dialog id="figure" aria-labelledby="figure-title">
-  <div><h2 id="figure-title"></h2><button type="button" id="close" autofocus>닫기</button></div>
+  <div><h2 id="figure-title"></h2><a id="original" target="_blank" rel="noopener">원본 크기로 열기 ↗</a><button type="button" id="close" autofocus>닫기</button></div>
   <img alt="">
 </dialog>
-<footer><div class="wrap"><strong>DriveScope</strong><span>저속 직선 시뮬레이션 · 실험 결과</span><a href="#trace">위로 ↑</a></div></footer>
+<footer><div class="wrap"><strong>DriveScope</strong><span>도로 객체 검출과 주행 실험</span><a href="https://github.com/cocopo11/cctv-intrusion-detection">GitHub ↗</a><a href="#top">위로 ↑</a></div></footer>
 </body></html>

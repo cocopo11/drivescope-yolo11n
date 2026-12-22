@@ -23,47 +23,15 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Assemble and verify DriveScope
         run: |
-          python3 - <<'PYTHON'
-          import hashlib
-          from pathlib import Path
-
-          expected = {
-              "index.html", "replay/index.html", "replay/drive.mp4",
-              "replay/app.js", "replay/measurements.js", "replay/style.css", "replay/mark.svg",
-              "replay/assets/accuracy_speed.png", "replay/assets/architecture.png",
-              "replay/assets/class_comparison.png", "replay/assets/closed_loop.png",
-              "replay/assets/latency_distribution.png", "replay/assets/model_comparison.png",
-              "replay/assets/training_curves.png",
-          }
-          output = Path("pages-site")
-          output.mkdir()
-          remaining = expected.copy()
-          for line in Path(".github/pages.sha256").read_text().splitlines():
-              digest, name = line.split("  ", 1)
-              if name not in remaining:
-                  raise ValueError(f"Unexpected or duplicate Pages path: {name}")
-              remaining.remove(name)
-              source = Path("replay/index.html" if name == "index.html" else name)
-              if not source.is_file() or source.resolve() != source.absolute():
-                  raise ValueError(f"Invalid source: {source}")
-              data = source.read_bytes()
-              if name == "index.html":
-                  # Both entry points share the replay assets. Keep fragment links on this page.
-                  for attr in (b'src="./', b'href="./'):
-                      data = data.replace(attr, attr + b"replay/")
-              if hashlib.sha256(data).hexdigest() != digest:
-                  raise ValueError(f"SHA-256 mismatch: {name}")
-              target = output / name
-              target.parent.mkdir(parents=True, exist_ok=True)
-              target.write_bytes(data)
-
-          built = {p.relative_to(output).as_posix() for p in output.rglob("*") if p.is_file()}
-          if remaining or built != expected or len(built) != 14:
-              raise ValueError("Expected the home page and exactly 13 replay files")
-          PYTHON
+          python3 -I -B .github/assemble_pages.py
+          test -s pages-site/replay/records/C4-10/drive.mp4
+          test -s pages-site/replay/records/C5-10/drive.mp4
+          test -s pages-site/replay/records/C5-15-R1/drive.mp4
           test -f pages-site/index.html
           test -f pages-site/replay/index.html
           test -s pages-site/replay/drive.mp4
