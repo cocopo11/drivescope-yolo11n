@@ -1,5 +1,5 @@
 import {createPlayer,json} from './player.js';
-import {clock,graph,route,sampleAt} from './graphics.js';
+import {clock,graph,route,sampleAt} from './graphics.js?v=design';
 
 const $=id=>document.getElementById(id);
 const text=(id,str)=>{$(id).textContent=str};
@@ -78,7 +78,7 @@ function evaluate(open){
   text('gt-toggle',open?'GT 사후 평가 닫기':'GT 사후 평가 보기');
   drawGraphs();
 }
-function change(next){
+function change(next,autoplay=false){
   player?.destroy();player=null;
   ready=false;row=trace=null;marks=[];idx=0;
   meta=next;const m=meta;
@@ -132,6 +132,7 @@ function change(next){
     onReady(data){
       trace=data;ready=true;
       $('details').hidden=false;board.classList.remove('loading');drawGraphs();
+      if(autoplay)player.go(0,true);
     },
     loading(){text('notice','선택한 구간을 불러오는 중입니다.');$('notice').hidden=false},
     unavailable(){
@@ -212,7 +213,8 @@ for (const link of document.querySelectorAll('.pair a, .structure')) {
   });
 }
 
-json(new URL('./catalog.json',import.meta.url)).then(data=>{
+const catalog=json(new URL('./catalog.json',import.meta.url));
+catalog.then(data=>{
   if(data.version!==1)throw Error('Incompatible manifest');
   const wanted=new URL(location.href).searchParams.get('drive');
   for(const item of data.cases){
@@ -229,3 +231,23 @@ json(new URL('./catalog.json',import.meta.url)).then(data=>{
   }
   change(data.cases.find(m=>m.id===wanted)||data.cases.find(m=>m.id===data.default));
 }).catch(()=>text('source','녹화 목록을 불러올 수 없습니다. 페이지를 다시 열어 주세요.'));
+
+// Stills do not fetch any video. Play the chosen recording in the same synced view.
+for(const preview of document.querySelectorAll('#clips button')){
+  preview.onclick=async()=>{
+    const data=await catalog.catch(()=>null);
+    if(!data){
+      $('trace').scrollIntoView();
+      return;
+    }
+    const item=data.cases.find(m=>m.id===preview.dataset.drive);
+    if(item===meta && ready)player.go(0,true);
+    else change(item,true);
+    board.focus({preventScroll:true});
+    $('case').scrollIntoView({block:'start'});
+  };
+}
+$('curves').onclick=async()=>{
+  const data=await catalog.catch(()=>null);
+  if(data && meta.id==='A2')change(data.cases.find(m=>m.id===data.default));
+};

@@ -7,6 +7,9 @@ EXPECTED = {
     "index.html", "replay/index.html", "replay/drive.mp4", "replay/measurements.js",
     "replay/app.js", "replay/graphics.js", "replay/player.js", "replay/study.js",
     "replay/style.css", "replay/replay.css", "replay/mark.svg", "replay/catalog.json",
+    "replay/assets/PretendardVariable.woff2", "replay/assets/Pretendard-LICENSE.txt",
+    "replay/assets/A2.webp", "replay/assets/C5-10.webp",
+    "replay/assets/C4-10.webp", "replay/assets/C5-15-R1.webp",
     "replay/assets/accuracy_speed.png", "replay/assets/architecture.png",
     "replay/assets/class_comparison.png", "replay/assets/closed_loop.png",
     "replay/assets/error_analysis.png", "replay/assets/latency_distribution.png",
@@ -17,7 +20,7 @@ for clip in ("C4-10", "C5-10", "C5-15-R1"):
     for asset in ("drive.mp4", "trace.json", "0.json", "1.json", "2.json", "3.json"):
         EXPECTED.add(f"replay/records/{clip}/{asset}")
 
-COUNT = 40
+COUNT = 46
 LOCK = Path(".github/pages.sha256")
 OUT = Path("pages-site")
 
